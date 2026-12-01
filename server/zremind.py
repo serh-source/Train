@@ -42,7 +42,7 @@ def chats(e):
                 walk(v, k)
         elif isinstance(x, list):
             for v in x: walk(v, key)
-        elif isinstance(x, int) and "chat" in key.lower() and abs(x) >= 10000:
+        elif isinstance(x, int) and ("chat" in key.lower() or key.lower() in ("owner", "admin", "user_id")) and abs(x) >= 10000:
             found.append(str(x))
     try:
         walk(json.load(open(BOTSTATE, encoding="utf-8")))
