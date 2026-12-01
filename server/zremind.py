@@ -55,10 +55,26 @@ def chats(e):
 
 
 def send(e, chat, text):
+    """Как у бота: http.client к TG_API (посредник), JSON, несколько попыток — рукопожатие бывает медленным."""
+    import http.client, time
     tok = e.get("ZCH_BOT_TOKEN")
     api = (e.get("TG_API") or "https://api.telegram.org").rstrip("/")
-    data = urllib.parse.urlencode({"chat_id": chat, "text": text, "disable_web_page_preview": "true"}).encode()
-    urllib.request.urlopen(f"{api}/bot{tok}/sendMessage", data=data, timeout=30).read()
+    u = urllib.parse.urlparse(api)
+    path = u.path.rstrip("/") + f"/bot{tok}/sendMessage"
+    body = json.dumps({"chat_id": chat, "text": text, "disable_web_page_preview": True}).encode()
+    last = None
+    for attempt in range(5):
+        try:
+            cls = http.client.HTTPSConnection if u.scheme == "https" else http.client.HTTPConnection
+            c = cls(u.netloc, timeout=20)
+            c.request("POST", path, body, {"Content-Type": "application/json"})
+            r = c.getresponse(); data = r.read(); c.close()
+            if r.status == 200: return
+            last = f"HTTP {r.status}: {data[:200]!r}"
+        except Exception as ex:
+            last = repr(ex)
+        time.sleep(5 * (attempt + 1))
+    raise SystemExit("не удалось отправить в Telegram: " + str(last))
 
 
 def when(d):
